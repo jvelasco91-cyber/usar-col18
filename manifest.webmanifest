@@ -1,0 +1,26 @@
+{
+  "name": "USAR COL-18 · Registro del personal",
+  "short_name": "USAR COL-18",
+  "description": "Hoja de vida, carnet QR y roles del equipo USAR COL-18 · Bomberos Voluntarios Cali",
+  "lang": "es",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#ffffff",
+  "theme_color": "#c8102e",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
