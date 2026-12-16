@@ -260,6 +260,14 @@ const F = {
     catch(e){ throw err(e, "Tu rol no tiene permiso para este formato."); }
     return {id: ref.id, fecha, pdf: "", pendiente};
   },
+  /* Eliminar un formato: quien lo diligenció o un administrador (lo controlan las reglas) */
+  async eliminarFormato(token, tipo, id){
+    await miCed();
+    id = String(id||""); if(!/^[A-Za-z0-9]{10,40}$/.test(id)) throw new Error("Formato no encontrado.");
+    try{ await escribir(db.doc("formatos/"+id).delete(), 8000); }
+    catch(e){ throw err(e, "Solo quien diligenció este formato o un administrador puede eliminarlo."); }
+    return {ok:true};
+  },
   async listarFormatos(token){
     const c = await miCed();
     const yo = await perfilCompleto(c);
@@ -271,7 +279,7 @@ const F = {
         const s = await db.collection("formatos").where("tipo","==",t).get();
         s.forEach(d => { const x = d.data(); let dd = [], vv = {};
           try{ dd = JSON.parse(x.dj||"[]"); }catch(e){} try{ vv = JSON.parse(x.vj||"{}"); }catch(e){}
-          out.push({id:d.id, fecha:x.fecha||"", ref:x.ref||"", autor:x.autor||"", cargo:x.cargo||"", tipo:x.tipo, d:dd, v:vv, pdf:""}); });
+          out.push({id:d.id, fecha:x.fecha||"", ref:x.ref||"", autor:x.autor||"", cargo:x.cargo||"", ced:x.cedula||"", tipo:x.tipo, d:dd, v:vv, pdf:""}); });
       }catch(e){}
     }));
     out.sort((a,b) => String(b.fecha).localeCompare(String(a.fecha)));

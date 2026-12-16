@@ -71,7 +71,8 @@ service cloud.firestore {
     match /formatos/{id} {
       allow read: if puedeFx(resource.data.tipo);
       allow create: if puedeFx(request.resource.data.tipo) && request.resource.data.cedula == miCed();
-      allow update, delete: if esAdmin();
+      allow update: if esAdmin();
+      allow delete: if esAdmin() || (resource.data.cedula == miCed() && puedeFx(resource.data.tipo));
     }
     // Control de ingreso: estado actual por persona y bitácora
     match /ingreso/{ced} {

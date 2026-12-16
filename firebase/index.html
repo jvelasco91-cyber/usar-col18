@@ -42,6 +42,7 @@ document.addEventListener("submit",function(e){if(e.target&&e.target.id==="f-log
   .btn{display:block;width:100%;min-height:48px;padding:12px;border:2px solid var(--linea);border-radius:12px;background:var(--card);font-weight:700;font-size:1.05rem;margin:10px 0}
   .btn.prim{background:var(--rojo);border-color:var(--rojo);color:#fff}
   .btn:disabled{opacity:.5}
+  .btn.borrar{border-color:#c8102e;color:#c8102e}
   .link{background:none;border:0;color:var(--rojo-osc);font-weight:600;padding:10px 0;min-height:44px}
   label{display:block;font-size:.85rem;font-weight:600;color:var(--suave);margin:10px 0 4px}
   input,select,textarea{width:100%;padding:11px;border:1.5px solid var(--borde);border-radius:10px;font:inherit;font-size:16px;background:var(--card);color:var(--texto)}
@@ -300,7 +301,7 @@ document.addEventListener("submit",function(e){if(e.target&&e.target.id==="f-log
   #fxv .pp{border:2px solid #000;margin-bottom:12px}
   @media print{
     body,.app{background:#fff!important;color:#000!important}
-    header,nav.tabs,.volver,#fx-print,#fxv>a,.screen:not(#s-form-ver),#portada{display:none!important}
+    header,nav.tabs,.volver,#fx-print,#fx-del,#fx-del-nota,#fxv>a,.screen:not(#s-form-ver),#portada{display:none!important}
     #fxv .pp{border:0}
     #s-form-ver{display:block!important}
     table.fxt th,table.fxt td{border-color:#999;color:#000}
@@ -527,6 +528,8 @@ document.addEventListener("submit",function(e){if(e.target&&e.target.id==="f-log
     <button class="volver" data-ir="s-form">← Formatos</button>
     <div id="fxv"></div>
     <button class="btn prim" id="fx-print" type="button">Imprimir / Guardar PDF</button>
+    <p class="nota" id="fx-del-nota"></p>
+    <button class="btn borrar" id="fx-del" type="button">🗑️ Eliminar formato</button>
   </section>
 
   <section id="s-org" class="screen">
@@ -559,6 +562,16 @@ document.addEventListener("submit",function(e){if(e.target&&e.target.id==="f-log
       <h2 id="m-ok-tit"></h2>
       <p class="sub" id="m-ok-txt"></p>
       <button class="btn prim" id="m-ok-btn" type="button">Terminar</button>
+    </div>
+  </div>
+
+  <div class="modal" id="m-fxdel" role="dialog" aria-modal="true" aria-labelledby="m-fxdel-tit">
+    <div class="caja">
+      <h2 id="m-fxdel-tit">¿Eliminar este formato?</h2>
+      <p class="sub" id="m-fxdel-txt"></p>
+      <p class="err" id="m-fxdel-err"></p>
+      <button class="btn prim" id="m-fxdel-si" type="button">Sí, eliminar</button>
+      <button class="btn" id="m-fxdel-no" type="button">Cancelar</button>
     </div>
   </div>
 
@@ -1934,7 +1947,7 @@ function pForm(){
   pForm.vista = lista;
   $("fx-reg").innerHTML = fxMsg ? `<p class="err">${esc(fxMsg)}</p>` : fxCargando && !lista.length ? `<p class="sub">Cargando…</p>` :
     !lista.length ? `<p class="sub" style="text-align:left">Aún no hay formatos diligenciados.</p>` :
-    lista.slice(0,100).map((x,i)=>`<button class="item" data-fxver="${i}"><span class="tx">${esc(FX[x.tipo]?.nom||x.tipo)} · <b>${esc(x.ref||"")}</b><small>${esc(x.fecha||"")} · ${esc(x.autor||"")}${x.local?" · 📱 solo en este celular":""}</small></span><span class="fl">›</span></button>`).join("");
+    lista.slice(0,100).map((x,i)=>`<button class="item" data-fxver="${i}"><span class="tx">${esc(FX[x.tipo]?.nom||x.tipo)} · <b>${esc(x.ref||"")}</b><small>${esc(x.fecha||"")} · ${esc(x.autor||"")}${x.local?" · 📱 solo en este celular":""}${fxDescargado(x)?" · ✓ descargado":""}</small></span><span class="fl">›</span></button>`).join("");
 }
 function cargarFx(){
   if(!fxServidor() || !token){ fxLista = []; return; }
@@ -1996,8 +2009,55 @@ function verFx(i){
   const v = x.v || Object.fromEntries((x.d||[]).map(p=>[p[0],p[1]]));
   $("fxv").innerHTML = (x.pdf ? `<a class="btn" href="${esc(x.pdf)}" target="_blank" rel="noopener" style="display:block;text-align:center;text-decoration:none;color:inherit;margin-bottom:10px">Abrir el PDF guardado en Drive</a>` : "") +
     papelPP(x.tipo, v, {autor:x.autor||"", cargo:x.cargo||"", fecha:x.fecha||"", ref:x.ref||""});
+  fxActual = x; pintarBorrar();
+  const a = $("fxv").querySelector("a"); if(a) a.addEventListener("click", marcarDescargado);
   ir("s-form-ver");
 }
+
+/* ---- Eliminar un formato después de descargarlo ---- */
+let fxActual = null;
+const FX_DESC = "col18_fx_desc";
+const listaDesc = () => { try{ return JSON.parse(localStorage.getItem(FX_DESC)||"[]"); }catch{ return []; } };
+const claveFx = x => (x.local ? "L:" : "S:") + (x.id || (x.tipo+"|"+x.fecha+"|"+x.ref));
+const fxDescargado = x => listaDesc().includes(claveFx(x));
+const fxBorraServidor = () => { try{ return typeof google!=="undefined" && typeof google.script.run.eliminarFormato==="function"; }catch{ return false; } };
+const puedeBorrarFx = x => !!x && (x.local || (!!x.id && fxBorraServidor() && (soyAdmin() || (!!x.ced && x.ced===yo()?.cedula))));
+function marcarDescargado(){
+  if(!fxActual) return;
+  const l = listaDesc(), k = claveFx(fxActual);
+  if(!l.includes(k)){ l.unshift(k); try{ localStorage.setItem(FX_DESC, JSON.stringify(l.slice(0,500))); }catch{} }
+  pintarBorrar();
+}
+function pintarBorrar(){
+  const x = fxActual, b = $("fx-del"), n = $("fx-del-nota");
+  if(!puedeBorrarFx(x)){ b.style.display = "none"; n.textContent = x && !x.local ? "Solo quien diligenció este formato o un administrador puede eliminarlo." : ""; return; }
+  const ok = fxDescargado(x);
+  b.style.display = ""; b.disabled = !ok;
+  n.textContent = ok ? "Ya lo descargaste. Si ya no lo necesitas en la app, puedes eliminarlo."
+                     : "Para poder eliminarlo, primero descárgalo con «Imprimir / Guardar PDF».";
+}
+$("fx-del").onclick = () => {
+  const x = fxActual; if(!x || !fxDescargado(x)) return;
+  $("m-fxdel-txt").textContent = `${FX[x.tipo]?.nom||x.tipo} · ${x.ref||"sin referencia"} (${x.fecha||""}). ` +
+    (x.local ? "Se borrará de este celular." : "Se borrará de la base de datos del equipo" + (x.pdf ? " y el PDF guardado en Drive pasará a la papelera" : "") + ".") +
+    " Asegúrate de tener guardada la copia que descargaste.";
+  $("m-fxdel-err").textContent = ""; $("m-fxdel").classList.add("on");
+};
+$("m-fxdel-no").onclick = () => $("m-fxdel").classList.remove("on");
+$("m-fxdel-si").onclick = async () => {
+  const x = fxActual, btn = $("m-fxdel-si"); if(!x) return;
+  btn.disabled = true; $("m-fxdel-err").textContent = "Eliminando…";
+  try{
+    if(x.local) setLocalFx(localFx().filter(y => claveFx({...y, local:true}) !== claveFx(x)));
+    else { await api("eliminarFormato", token, x.tipo, x.id); fxLista = null; }
+    $("m-fxdel").classList.remove("on");
+    fxActual = null; okDestino = "s-form";
+    $("m-ok-tit").textContent = "Formato eliminado";
+    $("m-ok-txt").textContent = `${FX[x.tipo]?.nom||x.tipo} (${x.ref||"sin referencia"}) ya no aparece en la app.`;
+    $("m-ok").classList.add("on"); $("m-ok-btn").focus();
+  }catch(e){ $("m-fxdel-err").textContent = fxError(e); }
+  finally{ btn.disabled = false; }
+};
 
 /* Tareas del rol (pantalla de detalle del rol) */
 function tareasHTML(r){
@@ -2024,7 +2084,7 @@ document.addEventListener("click", e=>{
   }
 });
 $("f-fx").onsubmit = guardarFx;
-$("fx-print").onclick = () => window.print();
+$("fx-print").onclick = () => { window.print(); marcarDescargado(); };
 document.head.insertAdjacentHTML("beforeend", `<style>${CSS_PAPEL}</style>`);
 
 /* =========================================================
