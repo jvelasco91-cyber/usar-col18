@@ -147,11 +147,12 @@ document.addEventListener("submit",function(e){if(e.target&&e.target.id==="f-log
   .qr svg{width:100%;height:100%}
   .rh{display:inline-block;background:#14161a;color:var(--amarillo);font-weight:900;padding:2px 10px;border-radius:6px}
 
-  nav.tabs{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:480px;display:none;grid-template-columns:repeat(6,minmax(0,1fr));background:var(--negro);padding-bottom:env(safe-area-inset-bottom);z-index:10}
+  /* Barra inferior: íconos de línea, nombre completo, pestaña activa en amarillo */
+  nav.tabs{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:480px;display:none;grid-template-columns:repeat(6,minmax(max-content,1fr));background:#0a0e18;padding:0 2px env(safe-area-inset-bottom);z-index:10}
   nav.tabs.on{display:grid}
-  nav.tabs button{background:none;border:0;color:#aab0b8;padding:8px 1px 10px;font-size:.66rem;line-height:1.1;text-align:center;hyphens:manual;-webkit-hyphens:manual;overflow-wrap:normal;font-weight:600;display:flex;flex-direction:column;align-items:center;gap:3px;min-height:56px}
-  nav.tabs button.act{color:var(--amarillo)}
-  nav.tabs svg{width:22px;height:22px}
+  nav.tabs button{min-width:0;background:none;border:0;color:#a7b0bf;padding:9px 3px 10px;font-size:clamp(9px,2.75vw,12.5px);line-height:1.15;letter-spacing:-.01em;text-align:center;white-space:nowrap;font-weight:500;display:flex;flex-direction:column;align-items:center;gap:5px;min-height:60px;-webkit-tap-highlight-color:transparent}
+  nav.tabs button.act{color:#ffc21a}
+  nav.tabs svg{width:26px;height:26px;flex:none}
 
   .org{display:flex;flex-direction:column;gap:0}
   .org .nodo{display:block;width:100%;text-align:left;background:#0f1a30;border:1px solid #24375c;border-left:5px solid var(--c);border-radius:10px;padding:9px 11px;color:#fff;margin:0}
@@ -216,7 +217,7 @@ document.addEventListener("submit",function(e){if(e.target&&e.target.id==="f-log
   .foto{border-color:#3b5180;background:#0f1c33}
   .stat{background:rgba(19,33,59,.85)}
   .chip{background:#1b2c4d;color:#dbe4f3}
-  nav.tabs{background:rgba(4,8,17,.96);border-top:1px solid #1d2d4d}
+  nav.tabs{background:rgba(10,14,24,.97);border-top:1px solid #1a2438}
   .nota{background:#1d1a0c;color:#f3df9c;border-color:#4a3f14}
   .volver,.link{color:#ff7d89}
   .modal .caja{background:#0e1a30;color:var(--texto);border:1px solid #24375c}
@@ -586,12 +587,12 @@ document.addEventListener("submit",function(e){if(e.target&&e.target.id==="f-log
   </div>
 
   <nav class="tabs" id="tabs">
-    <button data-ir="s-inicio"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3 2 12h3v8h5v-6h4v6h5v-8h3z"/></svg>Inicio</button>
-    <button data-ir="s-rol"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm-7 8c0-3.3 3.1-6 7-6s7 2.7 7 6Z"/></svg>Rol</button>
-    <button data-ir="s-proc"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 2h9l5 5v15H6zM14 3v5h5M9 12h8v1.5H9zm0 4h8v1.5H9z"/></svg>Procedi&shy;mientos</button>
-    <button data-ir="s-comp"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 3h8v8H3zm10 0h8v8h-8zM3 13h8v8H3zm10 0h8v8h-8z"/></svg>Compo&shy;nente</button>
-    <button data-ir="s-form"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M9 2h6v2h4v18H5V4h4zm0 2v2h6V4zM8 10v2h8v-2zm0 4v2h8v-2zm0 4v2h5v-2z"/></svg>Formatos</button>
-    <button data-ir="s-org"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M9 2h6v5h-2v3h6v4h2v6h-6v-6h2v-2H7v2h2v6H3v-6h2v-4h6V7H9z"/></svg>Organi&shy;grama</button>
+    <button data-ir="s-inicio"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11.2 12 3.6l9 7.6"/><path d="M5.6 9.6V19.6a1.4 1.4 0 0 0 1.4 1.4h10a1.4 1.4 0 0 0 1.4-1.4V9.6"/><path d="M10 21v-6.2h4V21"/></svg><span>Inicio</span></button>
+    <button data-ir="s-rol"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="7.6" r="4.1"/><path d="M4.6 20.6c0-3.8 3.3-6.3 7.4-6.3s7.4 2.5 7.4 6.3z"/></svg><span>Rol</span></button>
+    <button data-ir="s-proc"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2.8H7.2a1.9 1.9 0 0 0-1.9 1.9v14.6a1.9 1.9 0 0 0 1.9 1.9h9.6a1.9 1.9 0 0 0 1.9-1.9V7.5z"/><path d="M14 2.8v4.7h4.7"/><path d="M9 13h6M9 16.8h6"/></svg><span>Procedimientos</span></button>
+    <button data-ir="s-comp"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.6" y="3.6" width="7" height="7" rx="1.9"/><rect x="13.4" y="3.6" width="7" height="7" rx="1.9"/><rect x="3.6" y="13.4" width="7" height="7" rx="1.9"/><rect x="13.4" y="13.4" width="7" height="7" rx="1.9"/></svg><span>Componente</span></button>
+    <button data-ir="s-form"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="4.4" width="14" height="17" rx="2"/><rect x="9" y="2.4" width="6" height="3.8" rx="1"/><path d="M9 11h.01M9 15.2h.01M12 11h3.6M12 15.2h3.6"/></svg><span>Formatos</span></button>
+    <button data-ir="s-org"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9.4" y="2.6" width="5.2" height="4.6" rx="1"/><rect x="3" y="16.6" width="5.2" height="4.6" rx="1"/><rect x="15.8" y="16.6" width="5.2" height="4.6" rx="1"/><path d="M12 7.2v4.6M5.6 16.6v-4.8h12.8v4.8"/></svg><span>Organigrama</span></button>
   </nav>
 </div>
 
