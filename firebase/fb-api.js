@@ -260,6 +260,8 @@ const F = {
     catch(e){ throw err(e, "Tu rol no tiene permiso para este formato."); }
     return {id: ref.id, fecha, pdf: "", pendiente};
   },
+  /* Firebase recuerda la sesión en el celular por sí solo: solo se comprueba que siga activa */
+  async renovarSesion(token){ await miCed(); return true; },
   /* Eliminar un formato: quien lo diligenció o un administrador (lo controlan las reglas) */
   async eliminarFormato(token, tipo, id){
     await miCed();

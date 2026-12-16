@@ -1112,7 +1112,18 @@ const fotos = {}, pidiendo = new Set();
 const yo = () => yoD;
 try{ token = localStorage.getItem("col18_token"); yoD = JSON.parse(localStorage.getItem("col18_yo")||"null"); }catch{}
 function recordar(){ try{ token ? (localStorage.setItem("col18_token",token), localStorage.setItem("col18_yo",JSON.stringify(yoD))) : (localStorage.removeItem("col18_token"), localStorage.removeItem("col18_yo")); }catch{} }
-function cerrarSesion(){ try{ fxLista = null; }catch{} token = null; yoD = null; todos = []; fotoData = ""; recordar(); }
+function cerrarSesion(){ try{ fxLista = null; }catch{} token = null; yoD = null; todos = []; fotoData = ""; recordar(); try{ localStorage.removeItem("col18_pant"); localStorage.removeItem("col18_fx_borrador"); }catch{} }
+/* Recordar la pantalla en la que está la persona, para volver a ella si recarga la página */
+const PANT_DIRECTA = ["s-inicio","s-rol","s-proc","s-comp","s-clave","s-admin","s-form","s-ing","s-org","s-perfil"];
+function recordarPantalla(id){
+  if(!(token && yo())) return;
+  let p = PANT_DIRECTA.includes(id) ? id
+    : id==="s-form-ed" ? "s-form-ed" : id==="s-form-ver" ? "s-form" : id==="s-rol-det" ? "s-rol"
+    : id==="s-qr" ? (typeof carnetDe!=="undefined" && carnetDe ? "s-admin" : "s-qr")
+    : id==="s-hv" ? (hvVer && hvVer!==yo().cedula ? "s-inicio" : "s-hv")
+    : id==="s-registro" ? "s-inicio" : null;
+  if(p) try{ localStorage.setItem("col18_pant", p); }catch{}
+}
 
 /* Fotos: se piden al servidor por cédula y se guardan en memoria */
 function fotoHTML(u){
@@ -1132,6 +1143,7 @@ function ir(id){
   if(id==="atras") id = previa && previa!==actual ? previa : "portada";
   if(PRIVADAS.includes(id) && !(token && yo())) id = "portada";
   if(id!==actual){ previa = actual; actual = id; }
+  recordarPantalla(id);
   document.querySelectorAll(".screen,#portada").forEach(s=>s.classList.toggle("on", s.id===id));
   const conBarra = PRIVADAS.includes(id) || (id==="s-hv" && token && yo());
   $("head").style.display = (conBarra || ["s-hv","s-perfil","s-registro","s-login","s-activar"].includes(id)) ? "flex" : "none";
@@ -1976,6 +1988,24 @@ const refFx = (t, v) => FX[t].ref.map(k=>v[k]).filter(Boolean).join("-");
 async function enviarServidor(t, v, meta){
   return api("guardarFormato", token, t, meta.ref, paresFx(t, v), docPP(t, v, meta), v);
 }
+const FX_BORR = "col18_fx_borrador";
+function guardarBorrador(){
+  if(!fxTipo || actual!=="s-form-ed") return;
+  const o = {}; for(const [k,v] of new FormData($("f-fx")).entries()) (o[k] = o[k] || []).push(String(v));
+  try{ localStorage.setItem(FX_BORR, JSON.stringify({t:fxTipo, o})); }catch{}
+}
+function ponerBorrador(){
+  let b = null; try{ b = JSON.parse(localStorage.getItem(FX_BORR)||"null"); }catch{}
+  if(!b || !FX[b.t] || !misFormatos().includes(b.t)) return false;
+  abrirFx(b.t);
+  const f = $("f-fx");
+  Object.entries(b.o||{}).forEach(([k, vals]) => f.querySelectorAll(`[name="${CSS.escape(k)}"]`).forEach(el => {
+    if(el.type==="checkbox" || el.type==="radio") el.checked = vals.includes(el.value); else el.value = vals[0] ?? "";
+  }));
+  return true;
+}
+$("f-fx").addEventListener("input", guardarBorrador);
+$("f-fx").addEventListener("change", guardarBorrador);
 async function guardarFx(e){
   e.preventDefault();
   const err = $("fx-err"), btn = $("fx-btn"), u = yo(), v = valoresFx(e.target);
@@ -1993,7 +2023,7 @@ async function guardarFx(e){
       $("m-ok-tit").textContent = "Guardado en este celular";
       $("m-ok-txt").textContent = `${FX[fxTipo].nom} (${meta.ref}) quedó guardado en este celular. Ábrelo en Formatos para imprimirlo o guardarlo en PDF.`;
     }
-    e.target.reset(); err.textContent = "";
+    e.target.reset(); err.textContent = ""; try{ localStorage.removeItem(FX_BORR); }catch{}
     $("m-ok").classList.add("on"); $("m-ok-btn").focus();
   }catch(x){ err.textContent = fxError(x); }
   finally{ btn.disabled = false; }
@@ -2073,7 +2103,12 @@ function tareasHTML(r){
 document.addEventListener("click", e=>{
   const t = e.target.closest("[data-fx],[data-fxver],[data-gps],#fx-sync"); if(!t) return;
   if(t.id==="fx-sync") return syncFx();
-  if(t.dataset.fx) return abrirFx(t.dataset.fx);
+  if(t.dataset.fx){
+    let b = null; try{ b = JSON.parse(localStorage.getItem(FX_BORR)||"null"); }catch{}
+    if(b && b.t===t.dataset.fx && ponerBorrador()) return;
+    try{ localStorage.removeItem(FX_BORR); }catch{}
+    return abrirFx(t.dataset.fx);
+  }
   if(t.dataset.fxver) return verFx(+t.dataset.fxver);
   if(t.dataset.gps){
     const inp = $(t.dataset.gps);
@@ -2266,10 +2301,22 @@ $("r-rol").innerHTML = `<option value="">Selecciona…</option>` +
   Object.entries(COMPONENTES).map(([k,c])=>`<optgroup label="${c.nombre}">${ROLES.filter(r=>r.comp===k).map(r=>`<option value="${r.id}">${r.id} · ${r.nombre}</option>`).join("")}</optgroup>`).join("");
 $("proc-lista").innerHTML = PROCEDIMIENTOS.map(p=>`<details><summary>${p.t}</summary><div class="cnt">${p.h}</div></details>`).join("");
 
+function renovarSesion(){
+  try{ if(!token || typeof google==="undefined" || typeof google.script.run.renovarSesion!=="function") return; }catch{ return; }
+  api("renovarSesion", token).catch(x=>{ const m = msgError(x); if(!token){ ir("portada"); $("l-err").textContent = m; } });
+}
+setInterval(renovarSesion, 20*60*1000);
+document.addEventListener("visibilitychange", ()=>{ if(document.visibilityState==="visible") renovarSesion(); });
+
 /* Al abrir: si viene del QR (?hv=cédula) muestra esa hoja de vida */
 if(HV_INICIAL) abrirHV(HV_INICIAL);
 else if(token && yo()){
-  api("miPerfil", token).then(p=>{ yoD = p; recordar(); pintar(); }).catch(x=>{ msgError(x); if(!token) ir("portada"); });
+  let p = "s-inicio"; try{ p = localStorage.getItem("col18_pant") || "s-inicio"; }catch{}
+  if(p==="s-hv") hvVer = null;
+  if(!(p==="s-form-ed" && ponerBorrador())) ir(p==="s-form-ed" ? "s-form" : p);
+  api("miPerfil", token).then(r=>{ yoD = r; recordar(); pintar(); })
+    .catch(x=>{ const m = msgError(x); if(!token){ ir("portada"); $("l-err").textContent = m; } });
+  renovarSesion();
 }
 
 /* ---------- Versión Firebase ---------- */
