@@ -1,0 +1,86 @@
+rules_version = '2';
+// USAR COL-18 · Reglas de seguridad de la base de datos (Firestore)
+// Pegar en: Consola de Firebase → Firestore Database → Reglas → Publicar.
+// Cada usuario entra con <cédula>@usar-col18.app; de ahí se saca su cédula.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function dentro() {
+      return request.auth != null && request.auth.token.email is string
+        && request.auth.token.email.matches('^[0-9]{3,15}@usar-col18[.]app$');
+    }
+    function miCed() { return request.auth.token.email.split('@')[0]; }
+    function esAdmin() { return dentro() && exists(/databases/$(database)/documents/admins/$(miCed())); }
+    function miRol() {
+      let p = /databases/$(database)/documents/personal/$(miCed());
+      return exists(p) ? get(p).data.get('rol', '') : '';
+    }
+    function propioOAdmin(ced) { return dentro() && (ced == miCed() || esAdmin()); }
+
+    // Quién llena y ve cada formato (igual que en la app). El administrador, todos.
+    function acceso() {
+      return {
+        'TRIAGE':   ['LE','JO','PL','AP','BUS','CAN','EST','CR'],
+        'INFORME':  ['LE','JO','PL','AP','CR','BUS','CAN'],
+        'VICTIMA':  ['LC','LE','MED','CR','RES','JO','PL','AP'],
+        'PACIENTE': ['MED'],
+        'SALUD':    ['MED'],
+        'SEGURIDAD':['LC','LE','OS','JO','HZ','EST','CR','BUS','CAN'],
+        'INGRESO':  ['LC','LE','OS','JO'],
+        'PLAN':     ['LE','PL','AP','JO'],
+        'FICHA':    ['LE','PL','AP','JO'],
+        'DESMOV':   ['LE','PL','AP','JO']
+      };
+    }
+    function puedeFx(tipo) {
+      return dentro() && (esAdmin() || (tipo in acceso() && miRol() in acceso()[tipo]));
+    }
+    // Control de ingreso: quién registra y quién solo ve
+    function ingRegistra() { return dentro() && (esAdmin() || miRol() in ['JO','LC','CR']); }
+    function ingVe()       { return dentro() && (esAdmin() || miRol() in ['LE','OS','JO','PL','AP','LC','CR']); }
+
+    // Hoja de vida (datos que ve todo el equipo)
+    match /personal/{ced} {
+      allow read: if dentro();
+      allow create, update: if propioOAdmin(ced) && request.resource.data.cedula == ced;
+      allow delete: if esAdmin();
+    }
+    // Datos privados (salud, EPS, documentos): solo la persona y el administrador
+    match /privado/{ced} {
+      allow read, write: if propioOAdmin(ced);
+    }
+    // Lo que muestra el QR del carnet a quien lo escanee sin sesión
+    match /publico/{ced} {
+      allow get: if true;
+      allow list: if false;
+      allow write: if propioOAdmin(ced);
+    }
+    // Fotos tipo carnet
+    match /fotos/{ced} {
+      allow get: if true;
+      allow list: if false;
+      allow write: if propioOAdmin(ced) && request.resource.data.d is string
+        && request.resource.data.d.size() < 700000;
+    }
+    // Administradores: se agregan SOLO desde la consola (documento con la cédula como ID)
+    match /admins/{ced} {
+      allow read: if dentro();
+      allow write: if false;
+    }
+    // Formatos INSARAG diligenciados
+    match /formatos/{id} {
+      allow read: if puedeFx(resource.data.tipo);
+      allow create: if puedeFx(request.resource.data.tipo) && request.resource.data.cedula == miCed();
+      allow update, delete: if esAdmin();
+    }
+    // Control de ingreso: estado actual por persona y bitácora
+    match /ingreso/{ced} {
+      allow read: if ingVe();
+      allow write: if ingRegistra();
+    }
+    match /ingresoLog/{id} {
+      allow read: if ingVe();
+      allow create: if ingRegistra() && request.resource.data.porCed == miCed();
+    }
+  }
+}

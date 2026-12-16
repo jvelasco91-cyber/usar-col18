@@ -1,0 +1,16 @@
+{
+  "name": "USAR COL-18",
+  "short_name": "USAR COL-18",
+  "description": "Hoja de vida, carnet QR, roles, formatos INSARAG y control de ingreso del equipo USAR COL-18 · Bomberos Voluntarios Cali",
+  "lang": "es",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#060b16",
+  "theme_color": "#c8102e",
+  "icons": [
+    {"src": "../icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "../icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"}
+  ]
+}
