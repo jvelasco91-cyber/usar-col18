@@ -13,6 +13,118 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <title>USAR COL-18 · Registro</title>
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
+<script>window.FBLoaded = new Promise(r => { window.__fbOk = r; });</script>
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, updatePassword, reauthenticateWithCredential, EmailAuthProvider } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+import { getFirestore, doc, getDoc, getDocs, collection, setDoc, updateDoc } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+
+const app = initializeApp({
+  apiKey: "AIzaSyDswEO80Dp2wQjyFKz3jFn4BQfNTjyMZDg",
+  authDomain: "usar-col-18.firebaseapp.com",
+  projectId: "usar-col-18",
+  storageBucket: "usar-col-18.firebasestorage.app",
+  messagingSenderId: "597882007950",
+  appId: "1:597882007950:web:ca0ad5c44315b340f3f4df"
+});
+const auth = getAuth(app), db = getFirestore(app);
+
+/* Cada persona entra con su cédula. Firebase necesita un correo, así que se usa uno interno. */
+const correoDe = c => c + "@usar-col18.app";
+const cedDe = u => String(u?.email || "").split("@")[0];
+const sinFoto = d => { const { foto, ...resto } = d; return resto; };
+const resumen = d => ({ cedula: d.cedula, nombres: d.nombres || "", apellidos: d.apellidos || "", rol: d.rol || "", rh: d.rh || "", fotoId: d.fotoId || "", admin: !!d.admin });
+const ERR = {
+  "auth/invalid-credential": "Cédula o contraseña incorrecta.",
+  "auth/wrong-password": "Cédula o contraseña incorrecta.",
+  "auth/user-not-found": "Cédula o contraseña incorrecta.",
+  "auth/email-already-in-use": "Ya existe un registro con esa cédula. Entra con tu cédula.",
+  "auth/weak-password": "La contraseña es muy corta (mínimo 6 caracteres).",
+  "auth/invalid-email": "La cédula no es válida.",
+  "auth/too-many-requests": "Demasiados intentos. Espera unos minutos.",
+  "auth/network-request-failed": "Sin conexión con el servidor. Revisa tu internet e intenta de nuevo.",
+  "permission-denied": "No tienes permiso para hacer esto."
+};
+const traduce = e => e && !e.code ? e : new Error(ERR[e?.code] || "No se pudo completar. Intenta de nuevo.");
+const dame = () => { const u = auth.currentUser; if(!u) throw new Error("SESION"); return u; };
+const leer = async ced => { const s = await getDoc(doc(db, "personal", ced)); return s.exists() ? s.data() : null; };
+
+const FB = {
+  async login(ced, pass){
+    try{
+      ced = String(ced).replace(/\D/g, "");
+      const c = await signInWithEmailAndPassword(auth, correoDe(ced), pass);
+      const d = await leer(ced);
+      if(!d){ await signOut(auth); throw new Error("Esta cédula no tiene hoja de vida registrada."); }
+      return { token: c.user.uid, yo: sinFoto(d) };
+    }catch(e){ throw traduce(e); }
+  },
+  async registrar(d, ced){
+    try{
+      ced = String(ced).replace(/\D/g, "");
+      if(ced.length < 6) throw new Error("La cédula debe tener al menos 6 dígitos.");
+      const c = await createUserWithEmailAndPassword(auth, correoDe(ced), ced);
+      const { foto = "", clave, ...datos } = d;
+      const ahora = new Date().toISOString();
+      const reg = { ...datos, cedula: ced, uid: c.user.uid, admin: false, foto, fotoId: foto ? "1" : "", registrado: ahora, actualizado: ahora };
+      await setDoc(doc(db, "personal", ced), reg);
+      return { token: c.user.uid, yo: sinFoto(reg) };
+    }catch(e){ throw traduce(e); }
+  },
+  async guardar(token, d){
+    try{
+      const u = dame(), ced = cedDe(u);
+      if(d.cedula && String(d.cedula) !== ced) throw new Error("No puedes cambiar la cédula de otra persona.");
+      const actual = (await leer(ced)) || {};
+      const { foto, clave, ...datos } = d;
+      const nuevo = { ...actual, ...datos, cedula: ced, uid: u.uid, admin: !!actual.admin, actualizado: new Date().toISOString() };
+      await setDoc(doc(db, "personal", ced), nuevo);
+      return sinFoto(nuevo);
+    }catch(e){ throw traduce(e); }
+  },
+  async listar(token){
+    try{ dame(); const s = await getDocs(collection(db, "personal")); return s.docs.map(x => resumen(x.data())); }
+    catch(e){ throw traduce(e); }
+  },
+  async verHV(ced, token){
+    try{ dame(); const d = await leer(String(ced)); return d ? sinFoto(d) : null; }
+    catch(e){ throw traduce(e); }
+  },
+  async foto(ced){
+    try{ const d = await leer(String(ced)); return d?.foto || ""; }
+    catch(e){ throw traduce(e); }
+  },
+  async subirFoto(token, dataUrl){
+    try{
+      const ced = cedDe(dame());
+      await updateDoc(doc(db, "personal", ced), { foto: dataUrl, fotoId: "1", actualizado: new Date().toISOString() });
+      return "1";
+    }catch(e){ throw traduce(e); }
+  },
+  async miPerfil(token){
+    try{ const d = await leer(cedDe(dame())); if(!d) throw new Error("SESION"); return sinFoto(d); }
+    catch(e){ throw traduce(e); }
+  },
+  async cambiarClave(token, actual, nueva){
+    try{
+      const u = dame();
+      await reauthenticateWithCredential(u, EmailAuthProvider.credential(u.email, actual));
+      await updatePassword(u, nueva);
+      return true;
+    }catch(e){
+      if(e?.code === "auth/invalid-credential" || e?.code === "auth/wrong-password") throw new Error("La contraseña actual no es correcta.");
+      throw traduce(e);
+    }
+  },
+  async restablecerClave(token, ced){
+    throw new Error("Restablecer la clave no está disponible todavía. Pide a la persona cambiarla en Inicio → Cambiar contraseña.");
+  },
+  async salir(){ await signOut(auth); return true; }
+};
+window.FB = FB;
+onAuthStateChanged(auth, () => window.__fbOk());
+</script>
+
 <style>
   :root{
     color-scheme:light dark;
@@ -636,7 +748,7 @@ const LOGO_USAR = [
 ].join("");
 document.querySelectorAll("[data-logo]").forEach(i=>i.src = i.dataset.logo==="bc" ? LOGO_BC : LOGO_USAR);
 
-/* Valores que entrega Google Apps Script al abrir la página */
+/* Datos de la página al abrir */
 const APP_URL = location.origin + location.pathname;
 const HV_INICIAL = (new URLSearchParams(location.search).get("hv") || "").replace(/\D/g, "");
 
@@ -825,16 +937,8 @@ function hvHTML(u){
 }
 
 
-/* ---------- Conexión con el servidor (Apps Script) ---------- */
-const API_URL = "https://script.google.com/macros/s/AKfycbzdPiPfegZ_GpPaWPtKMXCrJP6XUqhsL5XpdjlVr_XQS8rLsjaCjUSyvfNsZdFF6R4t/exec";
-const api = (fn, ...args) => new Promise((ok, no) => {
-  if(window.google && google.script && google.script.run)
-    return google.script.run.withSuccessHandler(ok).withFailureHandler(no)[fn](...args);
-  fetch(API_URL, { method:"POST", headers:{"Content-Type":"text/plain;charset=utf-8"}, body: JSON.stringify({fn, args}) })
-    .then(r => r.json())
-    .then(j => j.ok ? ok(j.data) : no(new Error(j.error)))
-    .catch(() => no(new Error("Sin conexión con el servidor. Revisa tu internet e intenta de nuevo.")));
-});
+/* ---------- Conexión con Firebase (Auth + Firestore) ---------- */
+const api = async (fn, ...args) => { await window.FBLoaded; return window.FB[fn](...args); };
 const msgError = x => {
   const m = String(x?.message || x || "");
   if(m.includes("SESION")){ cerrarSesion(); return "Tu sesión expiró. Vuelve a entrar."; }
