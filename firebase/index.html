@@ -671,6 +671,10 @@ const ROLES = [
    resp:["Montaje y operación de la BoO","Inventario, mantenimiento y reparación de equipos","Transporte, agua, alimentación y energía"],
    proc:["Inventario de cargue antes de la movilización","Montaje de BoO por zonas","Control de préstamo y devolución de equipos","Reporte de equipos para reparación"],
    equipo:["Generador Honda (R-4)","Carpas","Combustible","Listado de inventario"]},
+  {id:"MAQ", nombre:"Maquinista · Operador de Vehículo de Emergencia", comp:"logistica",
+   resp:["Conducir y operar los vehículos de emergencia del equipo de forma segura","Transportar al personal, los perros de búsqueda y el equipo entre la BoO y las áreas de trabajo","Mantener los vehículos listos: revisión diaria, combustible, llantas, luces y sirena","Operar los equipos montados en el vehículo (planta eléctrica, torre de iluminación, malacate, bomba)"],
+   proc:["Revisión pre-operacional del vehículo antes de cada salida","Planear la ruta segura y reportar vías bloqueadas o dañadas","Estacionar en zona segura del área de trabajo con salida libre","Registro de kilometraje, combustible y novedades del vehículo","Desplazamiento en convoy durante la movilización y la desmovilización"],
+   equipo:["Licencia de conducción vigente (categoría del vehículo)","Lista de chequeo pre-operacional","Radio","Chaleco reflectivo","Kit de carretera (conos, extintor, botiquín)"]},
   {id:"COM", nombre:"Comunicaciones", comp:"logistica",
    resp:["Garantizar comunicación interna y externa","Operar enlace satelital (Starlink)","Plan de frecuencias y radios"],
    proc:["Plan de comunicaciones y asignación de canales","Montaje de enlace satelital en BoO","Prueba de radios por turno"],
@@ -1355,7 +1359,7 @@ function pOrg(){
     ${bloque("busqueda","Componente de Búsqueda", `<div class="pila">${nodo("BUS")}${nodo("CAN")}</div>`)}
     ${bloque("rescate","Componente de Rescate", `${nodo("CR")}<div class="rama">${nodo("LC")}<div class="rama" style="margin-top:0">${nodo("RES")}</div></div>`)}
     ${bloque("medico","Componente Médico", `<div class="pila">${nodo("MED")}${nodo("VET")}</div>`)}
-    ${bloque("logistica","Componente de Logística", `<div class="pila">${nodo("LOG")}${nodo("COM")}</div>`)}
+    ${bloque("logistica","Componente de Logística", `<div class="pila">${nodo("LOG")}${nodo("MAQ")}${nodo("COM")}</div>`)}
   </div>
   <p class="nota">Búsqueda, Rescate y Médico trabajan bajo el Jefe de Operaciones en las áreas de trabajo. Logística depende del mando y sostiene la Base de Operaciones (BoO).</p>`;
 }
@@ -1606,6 +1610,7 @@ const TAREAS_COMP = {
 };
 /* Tareas propias de algunos roles (se muestran antes de las del componente) */
 const TAREAS_ROL = {
+  MAQ:["Conducir los vehículos del equipo durante la movilización, las operaciones y la desmovilización, como parte del componente de Logística (Manual B)","Transportar al personal, los binomios caninos y el equipo entre la BoO y las áreas de trabajo asignadas","Conocer y respetar las normas de tránsito del país afectado y los permisos de conducción exigidos por la LEMA","Hacer la revisión pre-operacional y el mantenimiento básico de los vehículos y registrar sus novedades","Ubicar los vehículos en zonas seguras, con ruta de escape, en coordinación con el Oficial de Seguridad","Apoyar a Logística con el combustible, la carga y descarga del equipo y el montaje de la BoO"],
   CAN:["Efectuar la búsqueda canina en estructuras colapsadas o dañadas, en estrecha coordinación con el equipo de rescate (Manual B, 3.3)","Analizar continuamente el riesgo del área de trabajo para el binomio canino y tomar medidas de mitigación","Mantener los perros en entrenamiento constante y disponibilidad permanente; entrenar en conjunto con búsqueda técnica y rescate","Asegurar la documentación de los canes para cruzar fronteras (microchip, vacunación)","Al terminar, preparar y entregar el informe de la misión del grupo de búsqueda canina"],
   VET:["Asegurar la salud, la atención de emergencias y el bienestar de los perros de búsqueda (Manual B, componente médico)","Llevar a cabo la evaluación de salud de los perros antes del despliegue y revisar su documentación internacional","Mantener al día las vacunas e inmunizaciones de los perros de búsqueda","Atender a los perros durante las operaciones y coordinar con el componente médico y el Oficial de Seguridad"],
   LC:["Dirigir la cuadrilla en el área de trabajo asignada, en coordinación con búsqueda y médico","Registrar quién entra al área caliente y quién sale al área fría (control de ingreso con QR)","Realizar continuamente el análisis de riesgo del área y aplicar las medidas de mitigación","Establecer el control del perímetro en el lugar de trabajo","Organizar los relevos de descanso de la cuadrilla","Reportar avances, rescates y novedades al Coordinador de Rescate y al Jefe de Operaciones"],
